@@ -33,6 +33,14 @@ class TaskSpec(BaseModel):
         default_factory=list,
         description="Deterministic shell commands to verify the task (e.g. pytest, ruff).",
     )
+    model: str | None = Field(
+        default=None,
+        description="Optional Codex model override (e.g. gpt-5.4).",
+    )
+    reasoning_effort: str | None = Field(
+        default=None,
+        description="Optional Codex reasoning effort override (low, medium, high, xhigh).",
+    )
 
 
 class ExecutionPlan(BaseModel):

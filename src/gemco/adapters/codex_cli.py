@@ -48,9 +48,21 @@ class CodexCLIAdapter:
     def __init__(self, config: CLIToolConfig) -> None:
         self.config = config
 
-    def execute(self, prompt: str, cwd: Path) -> CodexExecutionOutput:
+    def execute(
+        self,
+        prompt: str,
+        cwd: Path,
+        *,
+        model: str | None = None,
+        reasoning_effort: str | None = None,
+    ) -> CodexExecutionOutput:
         resolved = resolve_executable(self.config.executable)
-        cmd = [resolved or self.config.executable, *self.config.args]
+        effective_args = self._build_args(
+            self.config.args,
+            model=model,
+            reasoning_effort=reasoning_effort,
+        )
+        cmd = [resolved or self.config.executable, *effective_args]
         if resolved is None:
             result = CLIResult(
                 command=cmd,
@@ -198,6 +210,29 @@ class CodexCLIAdapter:
             thread_id=thread_id,
             usage=usage,
         )
+
+    @staticmethod
+    def _build_args(
+        base_args: list[str],
+        *,
+        model: str | None = None,
+        reasoning_effort: str | None = None,
+    ) -> list[str]:
+        """Inject -m <model> and -c model_reasoning_effort=<level> before trailing '-'."""
+        args = list(base_args)
+        extra: list[str] = []
+        if model:
+            extra.extend(["-m", model.strip()])
+        if reasoning_effort:
+            # Avoid double quotes so Windows .CMD %* forwarding never breaks
+            effort = reasoning_effort.strip().strip('"').strip("'")
+            extra.extend(["-c", f"model_reasoning_effort={effort}"])
+
+        if not extra:
+            return args
+        if args and args[-1] == "-":
+            return [*args[:-1], *extra, "-"]
+        return [*args, *extra]
 
     @staticmethod
     def _parse_output(stdout: str, stderr: str) -> tuple[list[dict], str, str | None, dict[str, int]]:

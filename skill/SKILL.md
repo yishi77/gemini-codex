@@ -23,14 +23,24 @@ When this skill is active, **you (Gemini) are the Architect & Reviewer**, and **
   "allowed_paths": ["src/path/to"],
   "forbidden_paths": [],
   "constraints": ["Keep existing public API intact"],
-  "verify_commands": ["pytest tests/test_target.py"]
+  "verify_commands": ["pytest tests/test_target.py"],
+  "model": null,
+  "reasoning_effort": "medium"
 }
 ```
+
+   - **Model & Reasoning Effort**:
+     - If the user specifies a model or reasoning effort (e.g. "用 high 推理", "用 gpt-5.4"), pass them via `TaskSpec` fields or `--model` / `--reasoning-effort`.
+     - Otherwise, leave `model` as `null` (uses Codex's default) and choose `reasoning_effort` based on task complexity (`low` for simple edits/boilerplate, `medium` for standard feature work, `high` for complex debugging/refactoring).
 
 2. **Dispatch to Codex via `gemco exec-task`**
    - Save the `TaskSpec` JSON to a temporary file (e.g. `.runs/task_T1.json`) and run:
      ```bash
      gemco exec-task --spec .runs/task_T1.json --repo . --json
+     ```
+   - You can also override per invocation on the CLI:
+     ```bash
+     gemco exec-task --spec .runs/task_T1.json --model gpt-5.4 --reasoning-effort high --repo . --json
      ```
    - `gemco` automatically:
      - Pipes the rendered prompt to `codex` CLI via `stdin` (Windows-safe)

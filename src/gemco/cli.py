@@ -80,6 +80,13 @@ def exec_task(
     verify: list[str] = typer.Option([], "--verify", help="Verification command(s) when using --goal."),
     feedback: Optional[str] = typer.Option(None, "--feedback", help="Reviewer feedback from a prior attempt."),
     attempt: int = typer.Option(1, "--attempt", help="Attempt number."),
+    model: Optional[str] = typer.Option(None, "--model", "-m", help="Override Codex model (e.g. gpt-5.4)."),
+    reasoning_effort: Optional[str] = typer.Option(
+        None,
+        "--reasoning-effort",
+        "-r",
+        help="Override Codex reasoning effort (low, medium, high, xhigh).",
+    ),
     repo: Path = typer.Option(Path("."), "--repo", help="Target repository root."),
     config_file: Optional[Path] = typer.Option(None, "--config", help="Path to gemco.yaml."),
     json_output: bool = typer.Option(True, "--json/--no-json", help="Print ExecutionReport as JSON."),
@@ -95,6 +102,11 @@ def exec_task(
         task = TaskSpec.model_validate_json(spec.read_text(encoding="utf-8"))
     else:
         task = TaskSpec(task_id="T1", title=title, goal=goal or "", verify_commands=list(verify))
+
+    if model is not None:
+        task.model = model
+    if reasoning_effort is not None:
+        task.reasoning_effort = reasoning_effort
 
     cfg = load_config(config_file, repo_root=repo)
     store = RunStore(repo.resolve() / cfg.orchestrator.runs_dir)
@@ -128,10 +140,25 @@ def run(
     repo: Path = typer.Option(Path("."), "--repo", help="Target repository root."),
     config_file: Optional[Path] = typer.Option(None, "--config", help="Path to gemco.yaml."),
     max_retries: Optional[int] = typer.Option(None, "--max-retries", help="Max retries per task."),
+    model: Optional[str] = typer.Option(None, "--model", "-m", help="Override Codex model for all tasks."),
+    reasoning_effort: Optional[str] = typer.Option(
+        None,
+        "--reasoning-effort",
+        "-r",
+        help="Override Codex reasoning effort for all tasks (low, medium, high, xhigh).",
+    ),
     confirm: bool = typer.Option(False, "--confirm", help="Ask for user confirmation after Gemini plans."),
 ) -> None:
     """Run the full autonomous Gemini (Planner/Reviewer) + Codex (Executor) loop."""
     cfg = load_config(config_file, repo_root=repo)
+    if model or reasoning_effort:
+        from gemco.adapters.codex_cli import CodexCLIAdapter
+
+        cfg.codex.args = CodexCLIAdapter._build_args(
+            cfg.codex.args,
+            model=model,
+            reasoning_effort=reasoning_effort,
+        )
 
     def _confirm_plan(plan: ExecutionPlan) -> bool:
         console.print("\n[bold green]Proposed Plan:[/bold green]", plan.summary)

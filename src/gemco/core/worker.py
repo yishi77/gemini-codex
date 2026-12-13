@@ -72,7 +72,12 @@ class TaskWorker:
         if store is not None:
             store.save_text(f"{task.task_id}_attempt_{attempt}_codex_prompt.md", prompt)
 
-        codex_out = self.codex.execute(prompt, cwd=self.repo_root)
+        codex_out = self.codex.execute(
+            prompt,
+            cwd=self.repo_root,
+            model=task.model,
+            reasoning_effort=task.reasoning_effort,
+        )
         if store is not None:
             store.save_text(f"{task.task_id}_attempt_{attempt}_codex_stdout.log", codex_out.cli_result.stdout)
             if codex_out.cli_result.stderr:

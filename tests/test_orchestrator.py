@@ -42,7 +42,7 @@ class FakeCodexAdapter:
         self._contents = list(write_contents)
         self.calls = 0
 
-    def execute(self, prompt: str, cwd: Path) -> CodexExecutionOutput:
+    def execute(self, prompt: str, cwd: Path, **_kwargs) -> CodexExecutionOutput:
         text = self._contents[self.calls]
         self.calls += 1
         (cwd / "hello.txt").write_text(text, encoding="utf-8")
