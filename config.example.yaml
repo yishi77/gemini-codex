@@ -1,0 +1,25 @@
+# gemco configuration example
+# Copy to `gemco.yaml` in your project root or pass via `--config`.
+
+gemini:
+  executable: "gemini"
+  # Extra args passed to gemini CLI (prompt is piped via stdin by default)
+  # Example for headless JSON output: ["-p", "", "--output-format", "json"]
+  args: ["-p", ""]
+  timeout_sec: 180
+
+codex:
+  executable: "codex"
+  # Non-interactive execution reading prompt from stdin (`-`) with JSONL events
+  # Adjust flags if your local codex CLI version differs (check `codex exec --help`)
+  args: ["exec", "--json", "-s", "workspace-write", "-c", "approval_policy=never", "--skip-git-repo-check", "-"]
+  timeout_sec: 300
+
+orchestrator:
+  max_retries: 3
+  require_clean_git: false
+  auto_checkpoint: true
+  auto_rollback_on_failure: true
+  max_diff_chars: 16000
+  max_verify_output_chars: 8000
+  runs_dir: ".runs"
