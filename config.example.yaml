@@ -13,7 +13,10 @@ codex:
   # Non-interactive execution reading prompt from stdin (`-`) with JSONL events
   # Adjust flags if your local codex CLI version differs (check `codex exec --help`)
   args: ["exec", "--json", "-s", "workspace-write", "-c", "approval_policy=never", "--skip-git-repo-check", "-"]
-  timeout_sec: 300
+  # Hard wall-clock cap in seconds (0 = unlimited)
+  timeout_sec: 1800
+  # Kill only if Codex produces no JSONL event for this many seconds (0 = disabled)
+  idle_timeout_sec: 180
 
 orchestrator:
   max_retries: 3

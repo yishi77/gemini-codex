@@ -87,6 +87,21 @@ def exec_task(
         "-r",
         help="Override Codex reasoning effort (low, medium, high, xhigh).",
     ),
+    resume: Optional[str] = typer.Option(
+        None,
+        "--resume",
+        help="Resume an existing Codex thread_id (or 'last') instead of starting fresh.",
+    ),
+    timeout: Optional[int] = typer.Option(
+        None,
+        "--timeout",
+        help="Override total wall-clock timeout in seconds (0 = unlimited).",
+    ),
+    idle_timeout: Optional[int] = typer.Option(
+        None,
+        "--idle-timeout",
+        help="Override idle timeout in seconds without JSONL output (0 = disabled).",
+    ),
     repo: Path = typer.Option(Path("."), "--repo", help="Target repository root."),
     config_file: Optional[Path] = typer.Option(None, "--config", help="Path to gemco.yaml."),
     json_output: bool = typer.Option(True, "--json/--no-json", help="Print ExecutionReport as JSON."),
@@ -107,13 +122,22 @@ def exec_task(
         task.model = model
     if reasoning_effort is not None:
         task.reasoning_effort = reasoning_effort
+    if resume is not None:
+        task.resume_thread_id = resume
 
     cfg = load_config(config_file, repo_root=repo)
     store = RunStore(repo.resolve() / cfg.orchestrator.runs_dir)
     store.save_json(f"{task.task_id}_spec.json", task)
 
     worker = TaskWorker(config=cfg, repo_root=repo)
-    report = worker.execute_task(task, attempt=attempt, feedback=feedback, store=store)
+    report = worker.execute_task(
+        task,
+        attempt=attempt,
+        feedback=feedback,
+        store=store,
+        timeout_sec=timeout,
+        idle_timeout_sec=idle_timeout,
+    )
 
     if json_output:
         print(report.model_dump_json(indent=2))
@@ -147,10 +171,24 @@ def run(
         "-r",
         help="Override Codex reasoning effort for all tasks (low, medium, high, xhigh).",
     ),
+    timeout: Optional[int] = typer.Option(
+        None,
+        "--timeout",
+        help="Override Codex total timeout in seconds (0 = unlimited).",
+    ),
+    idle_timeout: Optional[int] = typer.Option(
+        None,
+        "--idle-timeout",
+        help="Override Codex idle timeout in seconds (0 = disabled).",
+    ),
     confirm: bool = typer.Option(False, "--confirm", help="Ask for user confirmation after Gemini plans."),
 ) -> None:
     """Run the full autonomous Gemini (Planner/Reviewer) + Codex (Executor) loop."""
     cfg = load_config(config_file, repo_root=repo)
+    if timeout is not None:
+        cfg.codex.timeout_sec = timeout
+    if idle_timeout is not None:
+        cfg.codex.idle_timeout_sec = idle_timeout
     if model or reasoning_effort:
         from gemco.adapters.codex_cli import CodexCLIAdapter
 

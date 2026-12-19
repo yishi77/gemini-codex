@@ -64,19 +64,36 @@ class TaskWorker:
         feedback: str | None = None,
         checkpoint: GitCheckpoint | None = None,
         store: RunStore | None = None,
+        timeout_sec: int | None = None,
+        idle_timeout_sec: int | None = None,
     ) -> ExecutionReport:
         start = time.monotonic()
         active_checkpoint = checkpoint or self.git.create_checkpoint()
 
-        prompt = render_worker_prompt(task, feedback=feedback)
+        if task.resume_thread_id:
+            prompt = (
+                f"Continue and complete the remaining work for task {task.task_id} ({task.title}).\n"
+                f"Goal:\n{task.goal}\n"
+            )
+            if feedback:
+                prompt += f"\nReviewer feedback:\n{feedback}\n"
+        else:
+            prompt = render_worker_prompt(task, feedback=feedback)
+
+        events_log_path = None
         if store is not None:
             store.save_text(f"{task.task_id}_attempt_{attempt}_codex_prompt.md", prompt)
+            events_log_path = store.run_dir / f"{task.task_id}_attempt_{attempt}_events.jsonl"
 
         codex_out = self.codex.execute(
             prompt,
             cwd=self.repo_root,
             model=task.model,
             reasoning_effort=task.reasoning_effort,
+            resume_thread_id=task.resume_thread_id,
+            timeout_sec=timeout_sec,
+            idle_timeout_sec=idle_timeout_sec,
+            events_log_path=events_log_path,
         )
         if store is not None:
             store.save_text(f"{task.task_id}_attempt_{attempt}_codex_stdout.log", codex_out.cli_result.stdout)
@@ -126,6 +143,8 @@ class TaskWorker:
             verify_passed=verify_passed,
             verify_results=verify_results,
             duration_sec=round(time.monotonic() - start, 2),
+            timed_out=codex_out.cli_result.timed_out,
+            timeout_reason=codex_out.timeout_reason,
             error=error_msg,
         )
 

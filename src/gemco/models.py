@@ -41,6 +41,10 @@ class TaskSpec(BaseModel):
         default=None,
         description="Optional Codex reasoning effort override (low, medium, high, xhigh).",
     )
+    resume_thread_id: str | None = Field(
+        default=None,
+        description="Optional Codex thread_id to resume (or 'last' for most recent session).",
+    )
 
 
 class ExecutionPlan(BaseModel):
@@ -74,6 +78,8 @@ class ExecutionReport(BaseModel):
     verify_passed: bool = True
     verify_results: list[VerifyCommandResult] = Field(default_factory=list)
     duration_sec: float = 0.0
+    timed_out: bool = False
+    timeout_reason: str | None = None
     error: str | None = None
 
 

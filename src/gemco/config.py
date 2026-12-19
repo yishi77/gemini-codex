@@ -13,6 +13,7 @@ class CLIToolConfig(BaseModel):
     executable: str
     args: list[str] = Field(default_factory=list)
     timeout_sec: int = 300
+    idle_timeout_sec: int = 180
 
 
 class OrchestratorConfig(BaseModel):
@@ -31,6 +32,7 @@ class GemcoConfig(BaseModel):
             executable="gemini",
             args=["-p", ""],
             timeout_sec=180,
+            idle_timeout_sec=0,
         )
     )
     codex: CLIToolConfig = Field(
@@ -46,7 +48,8 @@ class GemcoConfig(BaseModel):
                 "--skip-git-repo-check",
                 "-",
             ],
-            timeout_sec=300,
+            timeout_sec=1800,
+            idle_timeout_sec=180,
         )
     )
     orchestrator: OrchestratorConfig = Field(default_factory=OrchestratorConfig)
